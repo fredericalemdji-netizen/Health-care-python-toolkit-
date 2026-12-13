@@ -1,5 +1,5 @@
 import numpy as np
-
+rng= np.random.default_rng(45)
 # 1. Read the real FASTA file
 with open("AY282930.1.fna.txt", "r", encoding="utf-8") as f:
     next(f)  # skip header
@@ -79,6 +79,7 @@ RNA = rna_let[rev_cDNA]
 DNA = valid_bases[encoded]
 cDNA = valid_bases[cdna]
 
+random_DNA = rng.permutation(encoded)
 
 print("the DNA strand", DNA)
 print("the complementary DNA strand", cDNA	)
@@ -86,7 +87,8 @@ print("the mRNA strand", RNA)
 print(valid_bases[np.argmax(enc_seq, axis = 1)])
 
 
-codons = RNA.reshape(-1, 3)
+codons = RNA[:].reshape(-1, 3)
+print(RNA[1:5947].reshape(-1, 3).shape, RNA[2:5948].reshape(-1, 3).shape)
 print(codons)
 #print(test.shape)
 
@@ -95,17 +97,28 @@ mean = np.mean(enc_seq, axis = 0)
 print("the percentage composition of each base", mean*100, "%")
 sort = np.sort(res_sum)
 
-#Every base given probability of real model 
+#Place holder every base given probability of 0.3 (real model comes later)
 log_prob = np.log(mean[encoded])
 loga_likelihood = np.sum(log_prob)
-
+weight= np.array([64, 16, 4, 1])
 # calculating the k-mers 
-k_mer = np.array(["A", "A", "A", "A"])
-windows = np.lib.stride_tricks.sliding_window_view(encoded, 4)
-finding = np.all(windows == 0, axis = 1)
+def k_mer_count(rand):	
+	windows = np.lib.stride_tricks.					sliding_window_view(rand, 4)
+	code= np.dot(windows, weight)
+	return np.bincount(code, minlength= 256)
+	
+	
+count = [k_mer_count(rng.permutation(encoded)) for _ in range(20000)]
+obs= k_mer_count(encoded)
+print(obs[0])
+print(obs.sum() == 5946, obs[0] == 44)
+count_array = np.array(count)
+p= np.mean(count_array<= obs, axis=0)
+print(p.shape, p[0])
+print(np.where(p <= 0.05)[0], np.where(p <= (0.05/256))[0])
+print((p <= 0.05).sum())
 
-k_mer_sum = np.sum(finding)
-print(k_mer_sum, windows.shape)
+print(f" the number of k-mer AAAA is {count_array[:10]}, the min and max values of the array {np.min(count_array)} & {np.max(count_array)}, the mean is {np.mean(count_array)}")
 
 # counting k-mers  automatically
 r = "".join(DNA)
@@ -124,7 +137,4 @@ f"the median value {np.median(res_sum)}\n"
 f"the min and max values respectively {np.min(res_sum)} & {np.max(res_sum)}\n"
 f"the variance and standard deviation are {var} & {std} respectively"
 )
-print(
-f"the logarithmic probability {log_prob}\n"
-f"the likelihood of orgin for the 9 windows {loga_likelihood}"
-)
+print(log_prob, loga_likelihood) 
